@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Music Pattern Trainer</title>
+<style>
+    /* Modern CSS Variables & Reset */
+    :root {
+        --primary: #3f51b5;
+        --primary-hover: #303f9f;
+        --success: #4caf50;
+        --danger: #f44336;
+        --bg: #f4f6f8;
+        --surface: #ffffff;
+        --text: #333333;
+        --border-radius: 12px;
+    }
+    
+    * { box-sizing: border-box; }
+    
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        padding: 15px;
+        max-width: 1000px;
+        margin: 0 auto;
+        line-height: 1.5;
+    }
+
+    h1, h2, h4 { margin-top: 0; color: var(--primary); }
+    h1 { text-align: center; margin-bottom: 20px; font-size: 24px; }
+
+    /* Layout & Panels */
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 15px;
+        margin-bottom: 15px;
+    }
+
+    .panel {
+        background: var(--surface);
+        padding: 20px;
+        border-radius: var(--border-radius);
+        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+
+    .panel-full { grid-column: 1 / -1; }
+
+    /* Inputs & Buttons */
+    input[type="text"], input[type="number"], select {
+        padding: 10px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        margin: 5px 0;
+        font-size: 16px;
+    }
+
+    .btn-primary, .btn-secondary {
+        border: none;
+        padding: 10px 16px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 16px;
+        transition: background 0.2s, transform 0.1s;
+    }
+    
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:active { transform: scale(0.97); }
+    
+    .btn-secondary { background: #e0e0e0; color: #333; }
+    .btn-secondary:active { transform: scale(0.97); background: #ccc; }
+
+    .status-text { font-size: 18px; font-weight: bold; color: var(--primary); text-align: center; margin-bottom: 15px; }
+    
+    /* --- DESKTOP UI --- */
+    input.desktop-note {
+        width: 60px;
+        height: 50px;
+        font-size: 20px;
+        text-align: center;
+        text-transform: capitalize;
+        border: 2px solid #ccc;
+        border-radius: 8px;
+    }
+    .incorrect-input { background: #ffebee; border-color: var(--danger) !important; color: var(--danger); }
+    .feedback-icon { font-weight: bold; font-size: 20px; margin-left: 5px; }
+
+    .keyboard-container { display: flex; justify-content: center; overflow-x: auto; padding: 10px 0; }
+    .keyboard { position: relative; width: 840px; height: 200px; background: #111; border-radius: 4px; padding: 2px 2px 0 2px; }
+    .white { width: 60px; height: 198px; background: white; border: 1px solid #ccc; border-radius: 0 0 4px 4px; float: left; position: relative; z-index: 1; }
+    .black { width: 40px; height: 120px; background: linear-gradient(to bottom, #333, #000); position: absolute; z-index: 5; top: 0; border-radius: 0 0 4px 4px; box-shadow: 2px 2px 3px rgba(0,0,0,0.4); }
+    .root-key { background: var(--primary) !important; }
+    .correct-key { background: var(--success) !important; }
+
+    /* --- MOBILE UI --- */
+    .answer-display { display: flex; justify-content: center; gap: 8px; margin: 20px 0; flex-wrap: wrap; }
+    .slot { width: 50px; height: 50px; border: 2px dashed #bbb; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; color: #888; background: #fafafa; }
+    .slot.filled { border-style: solid; border-color: var(--primary); color: var(--primary); background: #fff; }
+    .slot.correct { border-style: solid; border-color: var(--success); color: var(--success); background: #e8f5e9; }
+    .slot.incorrect { border-style: solid; border-color: var(--danger); color: var(--danger); background: #ffebee; }
+    .note-bank { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+    .note-btn { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 15px 0; font-size: 18px; font-weight: bold; color: var(--text); box-shadow: 0 2px 4px rgba(0,0,0,0.05); cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+    .note-btn:active { background: var(--primary); color: white; transform: scale(0.95); }
+
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-weight: bold; font-size: 16px; flex-wrap: wrap;}
+    .history-item { padding: 10px; border-bottom: 1px solid #eee; font-size: 14px; }
+    .history-item:last-child { border-bottom: none; }
+
+    /* --- RESPONSIVE TOGGLES --- */
+    .desktop-ui { display: block; }
+    .mobile-ui { display: none; }
+
+    @media (max-width: 768px) {
+        .desktop-ui { display: none !important; }
+        .mobile-ui { display: block; }
+        .grid { grid-template-columns: 1fr; }
+        .note-bank { grid-template-columns: repeat(3, 1fr); }
+        .top-bar { flex-direction: column; gap: 5px; }
+    }
+</style>
+</head>
+<body>
+
+<h1>Music Pattern Trainer</h1>
+
+<div class="top-bar">
+    <div id="statsDisplay">Correct: 0 | Incorrect: 0 | Acc: 0%</div>
+    <div id="challengeTimer" style="display:none; color: var(--danger);">Time: --</div>
+    <div id="remainingQuestions" style="color: var(--primary);"></div>
+</div>
+
+<div class="grid">
+    <div class="panel">
+        <div id="gameStatus" class="status-text">Open Practice Session</div>
+        <div id="gameplayArea">
+            <div style="text-align: center;">
+                <span style="font-size: 16px; color: #666;">Root</span><br>
+                <span id="rootDisplay" style="font-size: 32px; color: var(--primary); font-weight: bold;"></span><br>
+                <b>Pattern:</b> <span id="patternDisplay"></span>
+            </div>
+            
+            <div class="desktop-ui">
+                <div id="desktopInputs" style="margin: 20px 0; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;"></div>
+                <div style="display: flex; gap: 10px; justify-content: center;">
+                    <button class="btn-primary" onclick="submitDesktopAnswer()" style="flex: 1;">Submit</button>
+                    <button class="btn-secondary" onclick="skipQuestion()" style="flex: 1;">Skip ⏭</button>
+                </div>
+            </div>
+
+            <div class="mobile-ui">
+                <div id="answerDisplay" class="answer-display"></div>
+                <div id="noteBank" class="note-bank"></div>
+                <div style="display: flex; gap: 10px; justify-content: center;">
+                    <button class="btn-secondary" onclick="undoLastNote()" style="flex: 1;">⌫ Undo</button>
+                    <button class="btn-secondary" onclick="skipQuestion()" style="flex: 1;">Skip ⏭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>1. Global Key</h2>
+        <div style="display: flex; gap: 10px;">
+            <label style="flex: 1;">Scale: <br>
+                <select id="scaleSelect" style="width: 100%;" onchange="generateQuestion()">
+                    <option value="Major">Major</option>
+                    <option value="Minor">Natural Minor</option>
+                    <option value="Chromatic">Chromatic</option>
+                </select>
+            </label>
+            <label style="flex: 1;">Key: <br>
+                <select id="keySelect" style="width: 100%;" onchange="generateQuestion()">
+                    <option>C</option><option>Db</option><option>D</option><option>Eb</option>
+                    <option>E</option><option>F</option><option>F#</option><option>Gb</option>
+                    <option>G</option><option>Ab</option><option>A</option><option>Bb</option>
+                    <option>B</option>
+                </select>
+            </label>
+        </div>
+        
+        <hr style="border: 0; border-top: 1px solid #eee; margin: 15px 0;">
+        
+        <h2>2. Challenge Mode</h2>
+        <label><input type="radio" name="mode" value="open" checked onchange="toggleChallengeUI()"> Open Session</label>
+        <label><input type="radio" name="mode" value="timer" onchange="toggleChallengeUI()"> Timer</label>
+        <label><input type="radio" name="mode" value="questions" onchange="toggleChallengeUI()"> Questions</label><br>
+        
+        <div id="challengeSettings" style="display:none; margin-top: 10px; background: #f9f9f9; padding: 10px; border-radius: 8px;">
+            Seconds: <input id="timerInput" type="number" value="30" style="width: 60px;">
+            Questions: <input id="questionCount" type="number" value="10" style="width: 60px;">
+            <button class="btn-primary" onclick="startChallenge()" style="width: 100%; margin-top: 10px;">Start Challenge</button>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>Patterns</h2>
+        <div style="margin: 5px 0; display: flex; gap: 10px;">
+            <button class="btn-secondary" onclick="selectAllPatterns()" style="padding: 6px 10px; font-size: 14px;">Select All</button>
+            <button class="btn-secondary" onclick="deselectAllPatterns()" style="padding: 6px 10px; font-size: 14px;">Deselect All</button>
+        </div>
+        <div id="patternList" style="max-height: 200px; overflow-y: auto; margin-bottom: 15px;"></div>
+        
+        <h4>Add Custom</h4>
+        <input id="customName" placeholder="Name (e.g., Sus2)" style="width: 100%;">
+        <input id="customPattern" placeholder="R 2 5" style="width: 100%;">
+        <label style="display: block; margin: 5px 0;"><input type="checkbox" id="customDiatonic"> Diatonic to Key</label>
+        <button class="btn-primary" onclick="savePattern()" style="width: 100%;">Add Pattern</button>
+    </div>
+</div>
+
+<div class="panel panel-full desktop-ui">
+    <h2>Visualizer</h2>
+    <div class="keyboard-container">
+        <div id="keyboard" class="keyboard"></div>
+    </div>
+</div>
+
+<div class="panel panel-full">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <h2 style="margin: 0;">Recent Sessions</h2>
+        <button class="btn-secondary" onclick="clearAllUserData()" style="background: #ffebee; color: var(--danger);">Clear Data</button>
+    </div>
+    <div id="sessionHistory"></div>
+</div>
+
+<script>
+// --- Constants & Data ---
+const NOTES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const FLAT_NOTES = ["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
+const ENHARMONIC = {"A#":"Bb","Bb":"A#","C#":"Db","Db":"C#","D#":"Eb","Eb":"D#","F#":"Gb","Gb":"F#","G#":"Ab","Ab":"G#","Cb":"B","B#":"C","E#":"F","Fb":"E"};
+const SCALE_INTERVALS = {"Major":[0,2,4,5,7,9,11], "Minor":[0,2,3,5,7,8,10], "Chromatic":[0,1,2,3,4,5,6,7,8,9,10,11]};
+const INTERVALS = {R:0,"b2":1,"2":2,"b3":3,"3":4,"4":5,"#4":6,"b5":6,"5":7,"#5":8,"b6":8,"6":9,"b7":10,"7":11,"8":12,"9":14,"11":17,"13":21};
+
+let patterns = [
+    {name:"Stacked Thirds",formula:["R","3","5"],diatonic:true, custom:false},
+    {name:"Reverse Stacked Thirds",formula:["5","3","R"],diatonic:true, custom:false},
+    {name:"Seventh Stack",formula:["R","3","5","7"],diatonic:true, custom:false},
+    {name:"Dominant 7",formula:["R","3","5","b7"],diatonic:false, custom:false},
+    {name:"Minor 7",formula:["R","b3","5","b7"],diatonic:false, custom:false},
+    {name:"Quartal",formula:["R","4","b7"],diatonic:false, custom:false}
+];
+
+// --- State Variables ---
+let root, pattern, answer = [];
+let userInputs = []; 
+let correct = 0, wrong = 0, total = 0, remainingQuestions = 0;
+let isPlaying = true; 
+let challengeActive = false;
+let challengeInterval = null;
+let sessionHistory = [];
+let lastRoot = null;
+
+// --- Initialization ---
+function init() {
+    loadPatterns();
+    migrateOldPatterns();
+    buildPatternList();
+    buildKeyboard();
+    loadSessionHistory();
+    generateQuestion();
+}
+
+// --- Music Theory & Flat Note Handling ---
+function prefersFlats(key) {
+    return ["F", "Bb", "Eb", "Ab", "Db", "Gb", "d", "g", "c", "f"].includes(key);
+}
+
+function getNoteIndex(note) {
+    let norm = normalize(note);
+    let idx = NOTES.indexOf(norm);
+    if (idx === -1 && ENHARMONIC[norm]) idx = NOTES.indexOf(ENHARMONIC[norm]);
+    return idx;
+}
+
+function getSharpEquivalent(note) {
+    let idx = getNoteIndex(note);
+    return NOTES[idx]; // Returns the exact C# or D# used to draw the keyboard HTML
+}
+
+function getMasterScale() {
+    const scale = document.getElementById("scaleSelect").value;
+    const key = document.getElementById("keySelect").value;
+    const keyIndex = getNoteIndex(key);
+    const notesArr = prefersFlats(key) ? FLAT_NOTES : NOTES;
+    return SCALE_INTERVALS[scale].map(i => notesArr[(keyIndex + i) % 12]);
+}
+
+function noteFromRoot(root, interval) {
+    let rootIndex = getNoteIndex(root);
+    let semitones = INTERVALS[interval];
+    const key = document.getElementById("keySelect").value;
+    const notesArr = prefersFlats(key) ? FLAT_NOTES : NOTES;
+    return notesArr[(rootIndex + semitones) % 12];
+}
+
+function generateAnswer(root, pattern) {
+    const scaleNotes = getMasterScale();
+    const rootScaleIndex = scaleNotes.indexOf(root);
+    const diatonicSteps = {"R":0, "2":1, "3":2, "4":3, "5":4, "6":5, "7":6, "9":1, "11":3, "13":5};
+    
+    return pattern.formula.map(interval => {
+        if (pattern.diatonic && diatonicSteps[interval] !== undefined) {
+            let step = diatonicSteps[interval];
+            return scaleNotes[(rootScaleIndex + step) % scaleNotes.length];
+        } else {
+            return noteFromRoot(root, interval);
+        }
+    });
+}
+
+function normalize(note) {
+    if (!note) return "";
+    note = note.charAt(0).toUpperCase() + note.slice(1).toLowerCase().trim();
+    if (note.endsWith("b")) note = note.replace("b", "b"); // enforce lowercase b
+    return note;
+}
+
+function isMatch(n1, n2) {
+    n1 = normalize(n1);
+    n2 = normalize(n2);
+    return n1 === n2 || ENHARMONIC[n1] === n2 || ENHARMONIC[n2] === n1;
+}
+
+// --- Question Generation & UI Rendering ---
+function generateQuestion() {
+    if(!isPlaying) return;
+
+    const scaleNotes = getMasterScale();
+    do { root = scaleNotes[Math.floor(Math.random() * scaleNotes.length)]; } 
+    while(root === lastRoot && scaleNotes.length > 1);
+    lastRoot = root;
+
+    let boxes = [...document.querySelectorAll("#patternList input[type='checkbox']:checked")]; 
+    let p = boxes.length === 0 ? 0 : boxes[Math.floor(Math.random() * boxes.length)].value; 
+    pattern = patterns[p];
+    
+    answer = generateAnswer(root, pattern);
+    userInputs = []; 
+
+    document.getElementById("rootDisplay").innerText = root;
+    document.getElementById("patternDisplay").innerText = `${pattern.name} (${pattern.formula.join(" ")})`;
+
+    renderDesktopInputs();
+    renderMobileSlots();
+    renderNoteButtons();
+    
+    clearKeyboard();
+    highlightRoot();
+}
+
+// Desktop UI
+function renderDesktopInputs() {
+    const display = document.getElementById("desktopInputs");
+    display.innerHTML = "";
+    for(let i = 0; i < answer.length - 1; i++) {
+        let wrapper = document.createElement("div");
+        wrapper.style.display = "flex"; wrapper.style.alignItems = "center";
+        
+        let box = document.createElement("input");
+        box.type = "text";
+        box.className = "desktop-note";
+        box.maxLength = 2;
+        
+        box.addEventListener("keydown", e => {
+            if(e.key === "Enter") { e.preventDefault(); submitDesktopAnswer(); }
+            else if(e.key === "Tab") {
+                e.preventDefault();
+                let boxes = [...document.querySelectorAll(".desktop-note")]; 
+                let idx = boxes.indexOf(box);
+                if(idx < boxes.length - 1) boxes[idx+1].focus(); 
+                else boxes[0].focus();
+            }
+        });
+
+        let feedback = document.createElement("span"); 
+        feedback.className = "feedback-icon";
+        
+        wrapper.appendChild(box); wrapper.appendChild(feedback);
+        display.appendChild(wrapper);
+    }
+    if(document.querySelectorAll(".desktop-note").length > 0) document.querySelectorAll(".desktop-note")[0].focus();
+}
+
+// Mobile UI
+function renderMobileSlots() {
+    const display = document.getElementById("answerDisplay");
+    display.innerHTML = "";
+    for(let i = 0; i < answer.length - 1; i++) {
+        let slot = document.createElement("div");
+        slot.className = "slot";
+        slot.id = `slot-${i}`;
+        display.appendChild(slot);
+    }
+}
+
+function renderNoteButtons() {
+    const bank = document.getElementById("noteBank");
+    bank.innerHTML = "";
+    
+    const globalKey = document.getElementById("keySelect").value;
+    const notesArr = prefersFlats(globalKey) ? FLAT_NOTES : NOTES;
+    
+    let shuffledNotes = [...notesArr];
+    for (let i = shuffledNotes.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffledNotes[i], shuffledNotes[j]] = [shuffledNotes[j], shuffledNotes[i]];
+    }
+
+    shuffledNotes.forEach(note => {
+        let btn = document.createElement("button");
+        btn.className = "note-btn";
+        btn.innerText = note;
+        btn.onclick = () => handleMobileNoteClick(note);
+        bank.appendChild(btn);
+    });
+}
+
+// --- Visual Keyboard ---
+function buildKeyboard() {
+    const k = document.getElementById("keyboard"); 
+    k.innerHTML = "";
+    const whiteNotes = ["C","D","E","F","G","A","B","C","D","E","F","G","A","B"];
+    const blackNotes = ["C#","D#","F#","G#","A#","C#","D#","F#","G#","A#"];
+    const blackOffsets = [40, 100, 220, 280, 340, 460, 520, 640, 700, 760];
+
+    whiteNotes.forEach((note, i) => {
+        let key = document.createElement("div"); 
+        key.className = "white"; key.dataset.note = note;
+        key.style.left = (i * 60) + "px"; key.style.position = "absolute"; 
+        k.appendChild(key);
+    });
+
+    blackOffsets.forEach((x, i) => {
+        let key = document.createElement("div"); 
+        key.className = "black"; key.dataset.note = blackNotes[i]; 
+        key.style.left = x + "px"; 
+        k.appendChild(key);
+    });
+}
+
+function clearKeyboard() { document.querySelectorAll(".white, .black").forEach(k => k.classList.remove("root-key", "correct-key")); }
+function highlightRoot() { document.querySelectorAll(`[data-note="${getSharpEquivalent(root)}"]`).forEach(k => k.classList.add("root-key")); }
+function highlightCorrect() { answer.forEach(n => document.querySelectorAll(`[data-note="${getSharpEquivalent(n)}"]`).forEach(k => k.classList.add("correct-key"))); }
+
+// --- Submitting Answers ---
+function submitDesktopAnswer() {
+    if(!isPlaying) return;
+    const inputs = [...document.querySelectorAll(".desktop-note")];
+    const user = inputs.map(b => b.value.trim());
+    const expected = answer.slice(1);
+    
+    if(user.some(u => u === "")) { alert("Please fill in all notes."); return; }
+
+    let isCorrect = user.every((u, i) => isMatch(u, expected[i]));
+    
+    inputs.forEach((b, i) => {
+        let feedback = b.nextSibling;
+        if(isMatch(user[i], expected[i])) {
+            feedback.textContent = "✔"; feedback.style.color = "var(--success)";
+        } else {
+            feedback.textContent = "✘"; 
+            b.value = expected[i]; 
+            b.classList.add("incorrect-input");
+        }
+    });
+
+    finalizeTurn(isCorrect);
+}
+
+function handleMobileNoteClick(note) {
+    if (!isPlaying || userInputs.length >= answer.length - 1) return;
+    userInputs.push(note);
+    let slot = document.getElementById(`slot-${userInputs.length - 1}`);
+    slot.innerText = note; slot.classList.add("filled");
+
+    if (userInputs.length === answer.length - 1) submitMobileAnswer();
+}
+
+function submitMobileAnswer() {
+    const expected = answer.slice(1);
+    let isCorrect = userInputs.every((u, i) => isMatch(u, expected[i]));
+    
+    userInputs.forEach((u, i) => {
+        let slot = document.getElementById(`slot-${i}`);
+        if(isMatch(u, expected[i])) { slot.classList.add("correct"); } 
+        else { slot.classList.add("incorrect"); slot.innerText = expected[i]; }
+    });
+
+    finalizeTurn(isCorrect);
+}
+
+function undoLastNote() {
+    if (!isPlaying || userInputs.length === 0) return;
+    let slot = document.getElementById(`slot-${userInputs.length - 1}`);
+    slot.innerText = ""; slot.classList.remove("filled");
+    userInputs.pop();
+}
+
+function finalizeTurn(isCorrect) {
+    isPlaying = false;
+    if(isCorrect) correct++; else wrong++;
+    total++; 
+    
+    highlightCorrect(); // Visual feedback on desktop piano
+    updateStatsDisplay();
+
+    if (challengeActive && document.querySelector("input[name='mode']:checked").value === "questions") {
+        remainingQuestions--;
+        document.getElementById("remainingQuestions").textContent = `Questions Left: ${remainingQuestions}`;
+        if (remainingQuestions <= 0) { setTimeout(endChallenge, 1200); return; }
+    }
+
+    setTimeout(() => { isPlaying = true; generateQuestion(); }, 1200);
+}
+
+function skipQuestion() {
+    if(!isPlaying) return;
+    total++; 
+    if (challengeActive && document.querySelector("input[name='mode']:checked").value === "questions") {
+        remainingQuestions--;
+        document.getElementById("remainingQuestions").textContent = `Questions Left: ${remainingQuestions}`;
+        if (remainingQuestions <= 0) { endChallenge(); return; }
+    }
+    updateStatsDisplay();
+    generateQuestion();
+}
+
+function updateStatsDisplay() {
+    let acc = Math.round((correct / (total || 1)) * 100);
+    document.getElementById("statsDisplay").textContent = `Correct: ${correct} | Incorrect: ${wrong} | Acc: ${acc}%`;
+}
+
+// --- Challenge & Settings Logic ---
+function toggleChallengeUI() {
+    let mode = document.querySelector("input[name='mode']:checked").value;
+    let settings = document.getElementById("challengeSettings");
+    if (mode === "open") {
+        settings.style.display = "none";
+        document.getElementById("gameStatus").innerText = "Open Practice Session";
+        challengeActive = false; 
+        clearInterval(challengeInterval);
+        document.getElementById("challengeTimer").style.display = "none";
+        document.getElementById("remainingQuestions").textContent = "";
+        correct = 0; wrong = 0; total = 0; 
+        updateStatsDisplay();
+    } else { settings.style.display = "block"; }
+}
+
+function startChallenge() {
+    correct = 0; wrong = 0; total = 0;
+    updateStatsDisplay();
+    challengeActive = true;
+    let mode = document.querySelector("input[name='mode']:checked").value;
+    document.getElementById("gameStatus").innerText = `Challenge Active!`;
+    
+    if (mode === "questions") {
+        remainingQuestions = parseInt(document.getElementById("questionCount").value);
+        document.getElementById("remainingQuestions").textContent = `Questions Left: ${remainingQuestions}`;
+    } else if (mode === "timer") {
+        let seconds = parseInt(document.getElementById("timerInput").value);
+        let timerDisplay = document.getElementById("challengeTimer");
+        timerDisplay.style.display = "block"; timerDisplay.textContent = `Time: ${seconds}s`;
+        
+        clearInterval(challengeInterval);
+        challengeInterval = setInterval(() => {
+            seconds--; timerDisplay.textContent = `Time: ${seconds}s`;
+            if (seconds <= 0) { clearInterval(challengeInterval); endChallenge(); }
+        }, 1000);
+    }
+    generateQuestion();
+}
+
+function endChallenge() {
+    isPlaying = false; challengeActive = false;
+    alert(`Challenge Complete!\n\nCorrect: ${correct}\nIncorrect: ${wrong}\nAccuracy: ${Math.round((correct/(total||1))*100)}%`);
+    saveSessionHistory(); 
+    document.querySelector("input[name='mode'][value='open']").checked = true;
+    toggleChallengeUI();
+    isPlaying = true; generateQuestion();
+}
+
+// --- Patterns & Storage ---
+function buildPatternList() {
+    let div = document.getElementById("patternList"); div.innerHTML = "";
+    patterns.forEach((p, i) => {
+        let row = document.createElement("div"); row.style.marginBottom = "5px";
+        let box = document.createElement("input"); box.type = "checkbox"; box.value = i; box.checked = true;
+        box.onchange = () => { if (document.querySelectorAll("#patternList input:checked").length === 0) box.checked = true; else generateQuestion(); };
+        
+        let label = document.createElement("span"); label.innerText = ` ${p.name} (${p.formula.join(" ")}) `;
+        row.appendChild(box); row.appendChild(label);
+        
+        if(p.custom) {
+            let delBtn = document.createElement("button");
+            delBtn.textContent = "X";
+            delBtn.style.cssText = "margin-left:10px; padding:2px 8px; background:var(--danger); color:white; border:none; border-radius:4px;";
+            delBtn.onclick = () => { patterns.splice(i, 1); savePatternsToStorage(); buildPatternList(); generateQuestion(); };
+            row.appendChild(delBtn);
+        }
+        div.appendChild(row);
+    });
+}
+
+function selectAllPatterns() { document.querySelectorAll("#patternList input[type='checkbox']").forEach(cb => cb.checked = true); generateQuestion(); }
+function deselectAllPatterns() { document.querySelectorAll("#patternList input[type='checkbox']").forEach((cb, i) => cb.checked = (i === 0)); generateQuestion(); }
+
+function savePattern() {
+    let name = document.getElementById("customName").value.trim();
+    let patternInput = document.getElementById("customPattern").value.trim();
+    if (!name || !patternInput) { alert("Provide a name and formula."); return; }
+
+    let seq = patternInput.split(/\s+/).slice(0, 15);
+    const validIntervals = ["R", "b2", "2", "b3", "3", "4", "#4", "b5", "5", "#5", "b6", "6", "b7", "7", "8", "9", "11", "13"];
+    let invalidEntries = seq.filter(interval => !validIntervals.includes(interval));
+    
+    if (invalidEntries.length > 0) { alert(`Invalid interval(s): ${invalidEntries.join(", ")}`); return; }
+
+    patterns.push({name: name, formula: seq, diatonic: document.getElementById("customDiatonic").checked, custom: true});
+    savePatternsToStorage(); buildPatternList();
+    document.getElementById("customName").value = ""; document.getElementById("customPattern").value = "";
+}
+
+function loadPatterns() { let saved = localStorage.getItem("patterns"); if(saved) patterns = JSON.parse(saved); }
+function savePatternsToStorage() { localStorage.setItem("patterns", JSON.stringify(patterns)); }
+function migrateOldPatterns() { let saved = localStorage.getItem("patterns"); if(!saved) return; JSON.parse(saved).forEach(p => { if(!patterns.map(b=>b.name).includes(p.name)) { p.custom = true; patterns.push(p); } }); }
+
+function loadSessionHistory() { let saved = localStorage.getItem("sessionHistory"); if(saved) sessionHistory = JSON.parse(saved); renderSessionHistory(); }
+function saveSessionHistory() {
+    if(total === 0) return; 
+    sessionHistory.unshift({date: new Date().toLocaleString(), correct, incorrect: wrong, accuracy: Math.round((correct / total) * 100) || 0}); 
+    if(sessionHistory.length > 5) sessionHistory.pop(); 
+    localStorage.setItem("sessionHistory", JSON.stringify(sessionHistory)); renderSessionHistory();
+}
+function renderSessionHistory() {
+    let div = document.getElementById("sessionHistory"); div.innerHTML = ""; 
+    if(sessionHistory.length === 0) { div.innerHTML = "<div class='history-item'>No sessions yet.</div>"; return; }
+    sessionHistory.forEach(s => div.innerHTML += `<div class='history-item'><b>${s.date}</b> &mdash; Correct: ${s.correct} | Incorrect: ${s.incorrect} | Acc: ${s.accuracy}%</div>`);
+}
+function clearAllUserData() {
+    if(!confirm("Are you sure?")) return;
+    patterns = patterns.filter(p => !p.custom); savePatternsToStorage(); buildPatternList();
+    sessionHistory = []; localStorage.removeItem("sessionHistory"); renderSessionHistory();
+}
+
+window.onload = init;
+</script>
+</body>
+</html>

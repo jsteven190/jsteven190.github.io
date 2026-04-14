@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interval Letter Counting</title>
+
+<style>
+  /* --- Modern CSS Variables & Reset --- */
+  :root {
+    --bg-color: #f4f4f9;
+    --surface: #ffffff;
+    --text-main: #2d3748;
+    --text-muted: #718096;
+    --primary: #3182ce;
+    --primary-hover: #2b6cb0;
+    --success: #38a169;
+    --danger: #e53e3e;
+    --border: #e2e8f0;
+    --radius: 8px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    display: flex;
+    gap: 24px;
+    padding: 24px;
+    max-width: 1200px;
+    margin: 0 auto;
+    min-height: 100vh;
+  }
+
+  /* --- Layout --- */
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  aside {
+    width: 380px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    height: fit-content;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    text-align: center;
+  }
+
+  /* --- Typography & Elements --- */
+  h1 { font-size: 1.8rem; color: var(--text-main); }
+  h3 { font-size: 1.2rem; margin: 20px 0 10px 0; padding-bottom: 5px; border-bottom: 2px solid var(--border); }
+  h3:first-child { margin-top: 0; }
+
+  .timer { font-size: 1.1rem; color: var(--text-muted); font-weight: 500; }
+  
+  .prompt {
+    font-size: 1.8rem;
+    font-weight: bold;
+    color: var(--primary);
+    margin: 20px 0;
+    padding: 15px;
+    background: #ebf8ff;
+    border-radius: var(--radius);
+  }
+
+  .stats {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    font-size: 1.1rem;
+    font-weight: 500;
+  }
+
+  .feedback {
+    height: 40px;
+    font-size: 1.5rem;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 10px 0;
+  }
+  .correct { color: var(--success); }
+  .incorrect { color: var(--danger); }
+
+  #challengeScore {
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: var(--danger);
+    background: #fff5f5;
+    padding: 10px;
+    border-radius: var(--radius);
+    display: none;
+    margin-bottom: 15px;
+  }
+
+  /* --- Inputs & Buttons --- */
+  .input-group {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 15px;
+  }
+
+  label { font-size: 1.1rem; font-weight: 500; }
+
+  input[type="text"] {
+    font-size: 1.5rem;
+    width: 60px;
+    height: 60px;
+    text-align: center;
+    text-transform: uppercase;
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    font-weight: bold;
+  }
+  input[type="text"]:focus { outline: none; border-color: var(--primary); }
+
+  .button-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 20px;
+  }
+
+  button {
+    background: var(--surface);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  button:hover { background: #edf2f7; }
+  #challengeBtn { background: var(--primary); color: white; border: none; }
+  #challengeBtn:hover { background: var(--primary-hover); }
+
+  /* New Small Buttons for Interval Controls */
+  .btn-small {
+    padding: 4px 8px;
+    font-size: 0.8rem;
+    margin-left: 4px;
+    border-radius: 4px;
+  }
+
+  /* --- Interval Controls UI --- */
+  .interval-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 15px;
+    background: #f7fafc;
+    padding: 12px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+  }
+
+  .interval-controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-main);
+  }
+
+  /* --- Keyboard --- */
+  .keyboard-container {
+    display: flex;
+    justify-content: center;
+    margin-top: 30px;
+  }
+
+  .keyboard {
+    display: flex;
+    height: 180px;
+    background: #222;
+    padding: 4px;
+    border-radius: 6px;
+    box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+  }
+
+  .key-wrap { position: relative; }
+
+  .white {
+    width: 50px;
+    height: 100%;
+    border: 1px solid #ccc;
+    background: white;
+    border-radius: 0 0 4px 4px;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .white:active { background: #e2e8f0; }
+
+  .black {
+    position: absolute;
+    top: 0;
+    right: -15px;
+    width: 30px;
+    height: 60%;
+    background: linear-gradient(#333, #000);
+    border-radius: 0 0 4px 4px;
+    z-index: 2;
+    cursor: pointer;
+    box-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+  }
+  .black:active { background: linear-gradient(#000, #333); }
+
+  /* --- Tables & Lists --- */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    margin-bottom: 20px;
+  }
+  th, td {
+    border-bottom: 1px solid var(--border);
+    padding: 8px 4px;
+    text-align: center;
+  }
+  th { background: #f7fafc; color: var(--text-muted); }
+  
+  ul { list-style: none; font-size: 0.9rem; }
+  ul li { padding: 6px 0; border-bottom: 1px solid var(--border); }
+  ul li:last-child { border-bottom: none; }
+
+  .interval-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
+  }
+
+  /* --- Responsive --- */
+  @media (max-width: 900px) {
+    body { flex-direction: column; padding: 15px; }
+    aside { width: 100%; }
+    .keyboard { height: 140px; }
+    .white { width: 40px; }
+    .black { width: 24px; right: -12px; }
+  }
+</style>
+</head>
+
+<body>
+
+<main id="main">
+  <div class="card">
+    <h1>Interval Letter Counting</h1>
+    <div class="timer">Session Time: <span id="sessionTimer">00:00</span></div>
+  </div>
+
+  <div class="card">
+    <div id="challengeScore">
+      Challenge Score: <span id="challengeCorrect">0</span> / 20
+    </div>
+
+    <div class="prompt" id="question" aria-live="polite"></div>
+
+    <div class="input-group">
+      <label for="textAnswer">Type answer:</label>
+      <input type="text" id="textAnswer" maxlength="1" autocomplete="off">
+    </div>
+
+    <div class="feedback" id="feedback" aria-live="assertive"></div>
+
+    <div class="stats">
+      <span>Correct: <strong id="correct" style="color: var(--success)">0</strong></span> |
+      <span>Incorrect: <strong id="incorrect" style="color: var(--danger)">0</strong></span> |
+      <span>Streak: <strong id="streak">0</strong></span>
+    </div>
+
+    <div class="button-group">
+      <button id="challengeBtn">Start Challenge</button>
+      <button id="abandonBtn">Abandon Challenge</button>
+      <button id="discardBtn">Discard Session</button>
+      <button id="exportBtn">Export Session</button>
+    </div>
+  </div>
+
+  <div class="keyboard-container">
+    <div class="keyboard" id="keyboard"></div>
+  </div>
+</main>
+
+<aside id="sidebar">
+  <h3>Interval Settings</h3>
+  
+  <div class="interval-controls">
+    <div class="interval-controls-row">
+      <span>All Intervals:</span>
+      <div>
+        <button class="btn-small" onclick="toggleIntervals('all', true)">Select All</button> 
+        <button class="btn-small" onclick="toggleIntervals('all', false)">Clear All</button>
+      </div>
+    </div>
+    <div class="interval-controls-row">
+      <span>Ascending:</span>
+      <div>
+        <button class="btn-small" onclick="toggleIntervals('asc', true)">All Asc</button> 
+        <button class="btn-small" onclick="toggleIntervals('asc', false)">No Asc</button>
+      </div>
+    </div>
+    <div class="interval-controls-row">
+      <span>Descending:</span>
+      <div>
+        <button class="btn-small" onclick="toggleIntervals('desc', true)">All Desc</button> 
+        <button class="btn-small" onclick="toggleIntervals('desc', false)">No Desc</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="intervalSelect" style="margin-bottom: 20px;"></div>
+
+  <h3>Accuracy Matrix</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Interval</th>
+        <th>Asc</th>
+        <th>Desc</th>
+        <th>Total</th>
+      </tr>
+    </thead>
+    <tbody id="accuracy"></tbody>
+  </table>
+
+  <h3>Recent Sessions</h3>
+  <ul id="sessions" style="margin-bottom: 20px;"></ul>
+
+  <h3>Challenge Scores</h3>
+  <ul id="scores"></ul>
+</aside>
+
+<script>
+/* ---------- STATE ---------- */
+const notes=["C","D","E","F","G","A","B"];
+let correct=0, incorrect=0, streak=0;
+let currentAnswer="", currentInterval=null, currentDirection="";
+let sessionStart=Date.now();
+
+let challengeMode=false;
+let challengeCount=0;
+let challengeCorrect=0;
+
+/* ---------- TIMER ---------- */
+function updateTimer(){
+  const d=Date.now()-sessionStart;
+  document.getElementById("sessionTimer").textContent =
+    Math.floor(d/60000).toString().padStart(2,"0")+":"+
+    Math.floor((d%60000)/1000).toString().padStart(2,"0");
+}
+setInterval(updateTimer,1000);
+
+/* ---------- INTERVAL DATA ---------- */
+const intervals=[];
+for(let n=2;n<=15;n++){
+  intervals.push({
+    name:`${n}${n===2?"nd":n===3?"rd":"th"}`,
+    steps:(n-1)%7,
+    asc:true,
+    desc:true,
+    totalAsc:0, correctAsc:0,
+    totalDesc:0, correctDesc:0
+  });
+}
+
+/* ---------- INTERVAL UI ---------- */
+const sel=document.getElementById("intervalSelect");
+intervals.forEach(i=>{
+  const row=document.createElement("div");
+  row.className = "interval-row";
+  // Added specific classes 'asc-cb' and 'desc-cb' to easily target these via JavaScript
+  row.innerHTML=`
+    <span style="width: 50px; font-weight: bold;">${i.name}</span>
+    <label style="font-size: 0.9rem;"><input type="checkbox" class="asc-cb" checked> Asc</label>
+    <label style="font-size: 0.9rem;"><input type="checkbox" class="desc-cb" checked> Desc</label>
+  `;
+  const boxes=row.querySelectorAll("input");
+  boxes[0].onchange=e=>i.asc=e.target.checked;
+  boxes[1].onchange=e=>i.desc=e.target.checked;
+  sel.appendChild(row);
+});
+
+// New Master Toggle Function
+function toggleIntervals(target, state) {
+  intervals.forEach(i => {
+    if (target === 'all' || target === 'asc') i.asc = state;
+    if (target === 'all' || target === 'desc') i.desc = state;
+  });
+  
+  if (target === 'all' || target === 'asc') {
+    document.querySelectorAll('.asc-cb').forEach(cb => cb.checked = state);
+  }
+  if (target === 'all' || target === 'desc') {
+    document.querySelectorAll('.desc-cb').forEach(cb => cb.checked = state);
+  }
+  
+  // Optional: If you want it to immediately change the current question to match the new filters:
+  // newQuestion();
+}
+
+/* ---------- KEYBOARD ---------- */
+const keyboard=document.getElementById("keyboard");
+const whites=["C","D","E","F","G","A","B"];
+const blacksAfter={C:true,D:true,F:true,G:true,A:true};
+
+for(let o=0;o<2;o++){
+  whites.forEach(n=>{
+    const wrap=document.createElement("div");
+    wrap.className="key-wrap";
+
+    const w=document.createElement("div");
+    w.className="white";
+    w.onclick=()=>submit(n);
+    wrap.appendChild(w);
+
+    if(blacksAfter[n]){
+      const b=document.createElement("div");
+      b.className="black";
+      b.onclick=()=>submit(n);
+      wrap.appendChild(b);
+    }
+    keyboard.appendChild(wrap);
+  });
+}
+
+/* ---------- QUESTION ---------- */
+function newQuestion(){
+  const pool=[];
+  intervals.forEach(i=>{
+    if(i.asc) pool.push({i,dir:"ascending"});
+    if(i.desc) pool.push({i,dir:"descending"});
+  });
+
+  if(!pool.length){
+    document.getElementById("question").textContent="No intervals selected";
+    currentAnswer = null; // Ensure they can't submit an answer when nothing is selected
+    return;
+  }
+
+  const pick=pool[Math.floor(Math.random()*pool.length)];
+  const root=notes[Math.floor(Math.random()*7)];
+  const idx=notes.indexOf(root);
+
+  currentInterval=pick.i;
+  currentDirection=pick.dir;
+
+  currentAnswer = pick.dir==="ascending"
+    ? notes[(idx+pick.i.steps)%7]
+    : notes[(idx-pick.i.steps+7)%7];
+
+  document.getElementById("question").textContent =
+    `Root: ${root} — ${pick.i.name} ${pick.dir} ${pick.dir==="ascending"?"→":"←"}`;
+}
+
+/* ---------- ANSWER ---------- */
+function submit(val){
+  if(!val || !currentAnswer) return;
+
+  const fb=document.getElementById("feedback");
+  const key=currentDirection==="ascending"?"Asc":"Desc";
+  currentInterval["total"+key]++;
+
+  if(val===currentAnswer){
+    correct++; streak++;
+    currentInterval["correct"+key]++;
+    if(challengeMode) challengeCorrect++;
+    fb.textContent="CORRECT";
+    fb.className="feedback correct";
+  } else {
+    incorrect++; streak=0;
+    fb.textContent=`INCORRECT (Answer: ${currentAnswer})`;
+    fb.className="feedback incorrect";
+  }
+
+  document.getElementById("correct").textContent=correct;
+  document.getElementById("incorrect").textContent=incorrect;
+  document.getElementById("streak").textContent=streak;
+  updateAccuracy();
+
+  if(challengeMode){
+    document.getElementById("challengeCorrect").textContent=challengeCorrect;
+    if(++challengeCount>=20){
+      endChallenge();
+      return;
+    }
+  }
+
+  // Clear answer box on submit
+  document.getElementById("textAnswer").value = "";
+
+  setTimeout(()=>{
+    fb.textContent="";
+    newQuestion();
+  },1500); 
+}
+
+/* ---------- TYPING ---------- */
+document.getElementById("textAnswer").addEventListener("keydown",e=>{
+  if(e.key==="Enter"){
+    submit(e.target.value.toUpperCase());
+  }
+});
+
+/* ---------- ACCURACY ---------- */
+function updateAccuracy(){
+  const body=document.getElementById("accuracy");
+  body.innerHTML="";
+  intervals.forEach(i=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=
+      `<td>${i.name}</td>
+       <td>${i.correctAsc}/${i.totalAsc}</td>
+       <td>${i.correctDesc}/${i.totalDesc}</td>
+       <td><strong>${i.correctAsc+i.correctDesc}/${i.totalAsc+i.totalDesc}</strong></td>`;
+    body.appendChild(tr);
+  });
+}
+
+/* ---------- CHALLENGE ---------- */
+function startChallenge(){
+  challengeMode=true;
+  challengeCount=0;
+  challengeCorrect=0;
+  document.getElementById("challengeCorrect").textContent="0";
+  document.getElementById("challengeScore").style.display="block";
+  
+  // Visual focus
+  document.getElementById("textAnswer").focus();
+  newQuestion();
+}
+
+function endChallenge(){
+  const li=document.createElement("li");
+  li.innerHTML=`<strong>${challengeCorrect}/20</strong> (${new Date().toLocaleTimeString()})`;
+  document.getElementById("scores").prepend(li);
+  challengeMode=false;
+  document.getElementById("challengeScore").style.display="none";
+  newQuestion();
+}
+
+document.getElementById("challengeBtn").onclick=startChallenge;
+document.getElementById("abandonBtn").onclick=()=>{
+  if(challengeMode) endChallenge();
+};
+
+/* ---------- DISCARD ---------- */
+document.getElementById("discardBtn").onclick=()=>{
+  if(!confirm("Are you sure you want to discard this session's stats?")) return;
+  correct=incorrect=streak=0;
+  sessionStart=Date.now();
+  intervals.forEach(i=>{
+    i.totalAsc=i.correctAsc=i.totalDesc=i.correctDesc=0;
+  });
+  document.getElementById("correct").textContent="0";
+  document.getElementById("incorrect").textContent="0";
+  document.getElementById("streak").textContent="0";
+  updateAccuracy();
+  newQuestion();
+};
+
+/* ---------- EXPORT ---------- */
+document.getElementById("exportBtn").onclick=()=>{
+  let t=`Session Summary\n\nCorrect: ${correct}\nIncorrect: ${incorrect}\n\n`;
+  intervals.forEach(i=>{
+    t+=`${i.name} Asc ${i.correctAsc}/${i.totalAsc}, Desc ${i.correctDesc}/${i.totalDesc}\n`;
+  });
+  const b=new Blob([t],{type:"text/plain"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(b);
+  a.download="interval-session.txt";
+  a.click();
+};
+
+/* ---------- SESSION HISTORY ---------- */
+window.addEventListener("beforeunload",()=>{
+  const arr=JSON.parse(localStorage.getItem("sessions")||"[]");
+  arr.unshift({
+    date:new Date().toLocaleString(),
+    duration:document.getElementById("sessionTimer").textContent
+  });
+  localStorage.setItem("sessions",JSON.stringify(arr.slice(0,5)));
+});
+
+(function loadSessions(){
+  const arr=JSON.parse(localStorage.getItem("sessions")||"[]");
+  arr.forEach(s=>{
+    const li=document.createElement("li");
+    li.textContent=`${s.date} – ${s.duration}`;
+    document.getElementById("sessions").appendChild(li);
+  });
+})();
+
+updateAccuracy();
+newQuestion();
+</script>
+
+</body>
+</html>
